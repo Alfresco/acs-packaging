@@ -14,8 +14,8 @@ on:
   workflow_call:
   workflow_dispatch:
     inputs:
-      rebuild-maven-cache:
-        description: "Run the Save Maven cache job from an empty cache, to test it on any branch"
+      run-maven-cache-job:
+        description: "Also run the Save Maven cache job, to test it on any branch"
         type: boolean
         default: false
 
@@ -102,8 +102,7 @@ jobs:
   # The only job that saves the Maven cache, so the entry holds everything a full build and the TAS modules need.
   # Test jobs wait for it, so a master run restores the entry for its own poms; they still run if it fails or is
   # skipped. PR and feature branch runs restore the master entry instead of writing their own.
-  # The rebuild-maven-cache dispatch input runs it under a one-off key prefix, so it always starts cold; that entry is
-  # scoped to the dispatched branch, so no other run restores it.
+  # A run-maven-cache-job dispatch skips the build too when an entry for the same poms already exists.
   maven_cache:
     name: "Save Maven cache"
     runs-on: ubuntu-latest
@@ -113,7 +112,7 @@ jobs:
     needs: [commit_parser]
     if: >
       (github.event_name == 'push' && (github.ref_name == 'master' || startsWith(github.ref_name, 'release/'))) ||
-      (github.event_name == 'workflow_dispatch' && inputs.rebuild-maven-cache)
+      (github.event_name == 'workflow_dispatch' && inputs.run-maven-cache-job)
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -135,7 +134,6 @@ jobs:
         id: setup-java-build
         with:
           java-version: ${{ env.JAVA_VERSION }}
-          cache-key-prefix: ${{ inputs.rebuild-maven-cache && format('maven-dispatch-{0}', github.run_id) || 'maven' }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
         if: steps.setup-java-build.outputs.cache-hit != 'true'
         with:
