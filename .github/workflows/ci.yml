@@ -1045,9 +1045,8 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    needs: [commit_parser]
-    if: >
-      contains(needs.commit_parser.outputs.title, '[pipeline_docker]')
+    needs: [commit_parser, maven_cache]
+    if: ${{ !cancelled() && contains(needs.commit_parser.outputs.title, '[pipeline_docker]') }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
