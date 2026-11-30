@@ -137,7 +137,7 @@ jobs:
           AUTH: x-access-token:${{ steps.app-token.outputs.token }}@
         run: |
           bash ./scripts/ci/init.sh
-          bash ./scripts/ci/build.sh
+          bash ./scripts/ci/build.sh -n
       - name: "Resolve the TAS modules dependencies"
         if: steps.setup-java-build.outputs.cache-hit != 'true'
         run: mvn -B -ntp -q install -f tests/pom.xml -DskipTests -Pall-tas-tests
