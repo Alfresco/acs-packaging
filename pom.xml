@@ -32,6 +32,9 @@
         <acs.version>${acs.version.major}.${acs.version.minor}.${acs.version.revision}${acs.version.label}</acs.version>
         <repo.image.tag>${dependency.alfresco-enterprise-repo.version}</repo.image.tag>
         <share.image.tag>${dependency.alfresco-enterprise-share.version}</share.image.tag>
+
+        <!-- Not used by the build: change it to invalidate the CI Maven cache, keyed on the pom.xml hashes -->
+        <ci.cache.version>2026113000</ci.cache.version>
     </properties>
 
     <scm>
