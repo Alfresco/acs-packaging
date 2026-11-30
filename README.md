@@ -31,6 +31,17 @@ project.
 For more detailed build instructions, see the [Development Tomcat Environment](https://github.com/Alfresco/acs-packaging/tree/master/dev/README.md)
 page.
 
+CI resolves Maven dependencies and plugins through the authenticated Cloudsmith
+`alfresco-internal` mirror in [.ci.settings.xml](.ci.settings.xml). Maven jobs use
+the `cloudsmith-auth` action with GitHub OIDC and the `CLOUDSMITH_NAMESPACE`
+repository variable; Nexus credentials are no longer used.
+
+Releases deploy to Cloudsmith `alfresco-internal-releases`, publishing deploys to
+`alfresco-enterprise-releases`, and the Share distribution ZIP is copied to
+`alfresco-community-releases`. Snapshot artifacts are not deployed.
+When using `mvn -s .ci.settings.xml` locally, supply `CLOUDSMITH_USERNAME` and
+`CLOUDSMITH_API_KEY` for an account with the required repository access.
+
 To build the project, including the distribution zip, but not the Docker images, issue the following commands:
 ```
 $ # The entP alias includes the following:

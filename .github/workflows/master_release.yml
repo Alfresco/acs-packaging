@@ -16,8 +16,6 @@ env:
   GIT_PASSWORD: ${{ secrets.BOT_GITHUB_TOKEN }}
   DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
   DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-  MAVEN_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-  MAVEN_USERNAME: ${{ secrets.NEXUS_USERNAME }}
   QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
   QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
   GITHUB_ACTIONS_DEPLOY_TIMEOUT: 60
@@ -29,11 +27,17 @@ env:
 jobs:
   run_ci:
     uses: ./.github/workflows/ci.yml
+    permissions:
+      id-token: write
+      contents: read
     secrets: inherit
 
   docker_latest:
     name: "Update latest and Single Pipeline <acs>-<build> images"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [run_ci]
     if: >
       !(failure() || cancelled()) &&
@@ -53,6 +57,9 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v12.4.3
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
         with:
@@ -74,6 +81,9 @@ jobs:
   release:
     name: "Release and Copy to S3 Staging Bucket"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [docker_latest]
     if: >
       !(failure() || cancelled()) &&
@@ -93,6 +103,9 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v12.4.3
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: actions/setup-python@v5
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -138,6 +151,9 @@ jobs:
   publish:
     name: "Copy to S3 Release Bucket"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [release]
     if: >
       !(failure() || cancelled()) &&
@@ -153,6 +169,9 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v12.4.3
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Init"
         run: bash ./scripts/ci/init.sh
       - uses: Alfresco/alfresco-build-tools/.github/actions/configure-git-author@v12.4.3
@@ -183,6 +202,9 @@ jobs:
   update_downstream:
     name: "Update acs-community-packaging (after release)"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [publish]
     if: >
       !(failure() || cancelled()) &&
@@ -198,6 +220,9 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v12.4.3
         with:
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Init"
         run: bash ./scripts/ci/init.sh
       - uses: Alfresco/alfresco-build-tools/.github/actions/configure-git-author@v12.4.3
