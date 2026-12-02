@@ -15,7 +15,7 @@ public class AlfrescoStackInitializerESBasicAuth extends AlfrescoStackInitialize
 
     // Default Elasticsearch credentials
     private static final String SEARCH_ENGINE_USERNAME = "elastic";
-    private static final String SEARCH_ENGINE_PASSWORD = "bob123";
+    private static final String SEARCH_ENGINE_PASSWORD = "Alfresco-Test-1!";
     private static final String OPENSEARCH_TEST_ROLE = "test_role";
 
     @Override
@@ -129,6 +129,7 @@ public class AlfrescoStackInitializerESBasicAuth extends AlfrescoStackInitialize
         {
             return super.createOpensearchContainer()
                     .withEnv("plugins.security.disabled", "false")
+                    .withEnv("OPENSEARCH_INITIAL_ADMIN_PASSWORD", SEARCH_ENGINE_PASSWORD)
                     .withEnv("plugins.security.ssl.http.enabled", "false");
         }
         else
