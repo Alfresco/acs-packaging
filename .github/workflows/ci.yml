@@ -13,6 +13,11 @@ on:
       - fix/**
   workflow_call:
   workflow_dispatch:
+    inputs:
+      run-maven-cache-job:
+        description: "Also run the Save Maven cache job, to test it on any branch"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +40,7 @@ env:
   AWS_REGION: eu-west-1
   TAS_ENVIRONMENT: ./tests/environment
   TAS_SCRIPTS: ../alfresco-community-repo/packaging/tests/scripts
-  ALF_LICENCE_S3_PATH: s3://acs-license/acs/alf26-allenabled.lic
+  ALF_LICENCE_S3_PATH: s3://acs-license/acs/alf27-allenabled.lic
   ALF_LICENCE_LOCAL_PATH: /tmp/licence.lic
   PYTHON_VERSION: 3.12.16
   DTAS_VERSION: v1.7.5
@@ -97,6 +102,7 @@ jobs:
   # The only job that saves the Maven cache, so the entry holds everything a full build and the TAS modules need.
   # Test jobs wait for it, so a master run restores the entry for its own poms; they still run if it fails or is
   # skipped. PR and feature branch runs restore the master entry instead of writing their own.
+  # A run-maven-cache-job dispatch skips the build too when an entry for the same poms already exists.
   maven_cache:
     name: "Save Maven cache"
     runs-on: ubuntu-latest
@@ -104,7 +110,9 @@ jobs:
       id-token: write
       contents: read
     needs: [commit_parser]
-    if: github.event_name == 'push' && (github.ref_name == 'master' || startsWith(github.ref_name, 'release/'))
+    if: >
+      (github.event_name == 'push' && (github.ref_name == 'master' || startsWith(github.ref_name, 'release/'))) ||
+      (github.event_name == 'workflow_dispatch' && inputs.run-maven-cache-job)
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -137,7 +145,7 @@ jobs:
           AUTH: x-access-token:${{ steps.app-token.outputs.token }}@
         run: |
           bash ./scripts/ci/init.sh
-          bash ./scripts/ci/build.sh
+          bash ./scripts/ci/build.sh -n
       - name: "Resolve the TAS modules dependencies"
         if: steps.setup-java-build.outputs.cache-hit != 'true'
         run: mvn -B -ntp -q install -f tests/pom.xml -DskipTests -Pall-tas-tests
