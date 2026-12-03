@@ -67,7 +67,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@3996584fba7c60938eff9904fdde4077257bef53 # cache-stats branch
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@d8808255236f829a17bfe04cbf0d77c49060e5cd # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
@@ -141,7 +141,7 @@ jobs:
         with:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@3996584fba7c60938eff9904fdde4077257bef53 # cache-stats branch
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@d8808255236f829a17bfe04cbf0d77c49060e5cd # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
@@ -230,7 +230,7 @@ jobs:
         with:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@3996584fba7c60938eff9904fdde4077257bef53 # cache-stats branch
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@d8808255236f829a17bfe04cbf0d77c49060e5cd # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
@@ -309,7 +309,7 @@ jobs:
         with:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@3996584fba7c60938eff9904fdde4077257bef53 # cache-stats branch
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@d8808255236f829a17bfe04cbf0d77c49060e5cd # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
