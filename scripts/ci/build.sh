@@ -23,6 +23,7 @@ while getopts "mhn" option; do
         ;;
       n)
         SKIP_DOCKER_IMAGES=true
+        ;;
       h)
         usage
         ;;
@@ -33,7 +34,7 @@ BUILD_PROFILE=${DOCKER_BUILD_PROFILE:-build-docker-images}
 
 DOCKER_ARGS="-P${BUILD_PROFILE}"
 if [[ -n "${SKIP_DOCKER_IMAGES}" ]]; then
-    DOCKER_ARGS+="-Ddocker.skip=true -Drepo.skipDockerImage=true -Dshare.skipDockerImage=true"
+    DOCKER_ARGS+=" -Ddocker.skip=true -Drepo.skipDockerImage=true -Dshare.skipDockerImage=true"
 fi
 
 ENT_DEPENDENCY_VERSION="$(retrievePomProperty "dependency.alfresco-enterprise-repo.version")"
