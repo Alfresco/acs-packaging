@@ -30,6 +30,15 @@ jobs:
         id: get-commit
         with:
           header-only: "true"
+      # [publish] promotes to the GA repositories, so it fails here before an alpha is released.
+      - name: "Refuse [publish] for an alpha"
+        if: contains(steps.get-commit.outputs.COMMIT_MESSAGE, '[publish]')
+        run: |
+          version=$(sed -n 's/^ *- RELEASE_VERSION=//p' .github/release-versions.yml)
+          if [[ "${version}" == *-A.* ]]; then
+            echo "::error::[publish] is for GA only, but RELEASE_VERSION is the alpha ${version}. Remove [publish] from the commit title."
+            exit 1
+          fi
 
   run_ci:
     uses: ./.github/workflows/ci.yml
