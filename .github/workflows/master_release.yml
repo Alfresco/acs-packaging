@@ -5,7 +5,8 @@ on:
     branches:
       - master
       - release/**
-
+permissions:
+    contents: read
 env:
   JAVA_VERSION: "21"
   AWS_REGION: eu-west-1
