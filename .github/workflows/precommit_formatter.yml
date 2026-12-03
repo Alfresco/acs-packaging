@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@159dc231bbdc16d5c122b057e831764d0d7208f5 # cache-stats branch
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@cf867d540c38fa87f58ba1d46d8775e954620ca9 # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
