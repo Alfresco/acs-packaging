@@ -129,6 +129,7 @@ public class AlfrescoStackInitializerESBasicAuth extends AlfrescoStackInitialize
         {
             return super.createOpensearchContainer()
                     .withEnv("plugins.security.disabled", "false")
+                    .withEnv("DISABLE_INSTALL_DEMO_CONFIG", "false")
                     .withEnv("OPENSEARCH_INITIAL_ADMIN_PASSWORD", SEARCH_ENGINE_PASSWORD)
                     .withEnv("plugins.security.ssl.http.enabled", "false");
         }
