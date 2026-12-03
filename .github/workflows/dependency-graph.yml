@@ -10,7 +10,8 @@ on:
     - cron: '0 6 * * *'
   workflow_call:
   workflow_dispatch:
-
+permissions:
+    contents: read
 jobs:
   scan-dependencies:
     runs-on: ubuntu-latest
