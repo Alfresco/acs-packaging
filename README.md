@@ -37,6 +37,8 @@ the `cloudsmith-auth` action with GitHub OIDC and the `CLOUDSMITH_NAMESPACE`
 repository variable; Nexus credentials are no longer used.
 Pre-commit checks and pipeline tests use Python 3.12 for compatibility with the
 current GitHub-hosted Ubuntu runners.
+Testcontainers-based test environments use Testcontainers 2.x for compatibility
+with current Docker Engine APIs.
 
 Releases deploy to Cloudsmith `alfresco-internal-releases`, publishing deploys to
 `alfresco-enterprise-releases`, and the Share distribution ZIP is copied to
