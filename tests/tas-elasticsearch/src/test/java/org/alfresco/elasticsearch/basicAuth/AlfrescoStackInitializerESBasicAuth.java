@@ -104,6 +104,7 @@ public class AlfrescoStackInitializerESBasicAuth extends AlfrescoStackInitialize
             return super.createOpensearchContainer()
                     .withEnv("plugins.security.disabled", "false")
                     .withEnv("OPENSEARCH_INITIAL_ADMIN_PASSWORD", SEARCH_ENGINE_PASSWORD)
+                    .withEnv("DISABLE_INSTALL_DEMO_CONFIG", "false")
                     .withEnv("plugins.security.ssl.http.enabled", "false")
                     // Port 9200 opens before the security index is ready; admin login only succeeds once it is.
                     .waitingFor(Wait.forHttp("/")

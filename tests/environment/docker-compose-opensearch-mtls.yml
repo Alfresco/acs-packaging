@@ -72,6 +72,7 @@ services:
     mem_limit: 1g
     environment:
       - discovery.type=single-node
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
       - plugins.security.ssl.http.enabled=true
       - plugins.security.ssl.http.keystore_filepath=/usr/share/opensearch/config/certs/elasticsearch.keystore
       - plugins.security.ssl.http.keystore_type=JKS
