@@ -68,6 +68,7 @@ class Elasticsearch implements AutoCloseable
         if (SearchEngineType.OPENSEARCH_ENGINE == cfg.getSearchEngineType())
         {
             searchContainer.withEnv("plugins.security.disabled", "true")
+                    .withEnv("DISABLE_INSTALL_DEMO_CONFIG", "true")
                     .withEnv("plugins.security.ssl.http.enabled", "false");
         }
 
