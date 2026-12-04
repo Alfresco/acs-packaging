@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@e49a2f2d4eb0098518c32258a0e57451aea8a1d2 # cache-stats branch
         with:
           java-version: ${{ env.JAVA_VERSION }}
           cache-mode: restore
