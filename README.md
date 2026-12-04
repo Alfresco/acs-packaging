@@ -56,6 +56,9 @@ $ cd ..
 ## Docker Alfresco
 Releases are published to https://quay.io/repository/alfresco/alfresco-content-repository?tab=tags
 
+The AGS API explorer is unpacked in a separate Debian 12 builder stage. This does
+not change the repository runtime base image.
+
 To build the Docker images, you will need to build the `alfresco-community-repo`, `alfresco-enterprise-repo` and
 `acs-packaging` projects. The simplest way is to use the `comR`, `entRD` and `entPD` aliases.
 For more information, see [build aliases](dev/aliases).  `latest` images are created locally.
