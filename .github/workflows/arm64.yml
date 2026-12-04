@@ -41,7 +41,7 @@ jobs:
           fetch-depth: 0
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@2cebc8f19812b2653361d82e86b25f29cfa4a144 # v19.12.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@2cebc8f19812b2653361d82e86b25f29cfa4a144 # v19.12.1
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@2cebc8f19812b2653361d82e86b25f29cfa4a144 # v19.12.1
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@2cebc8f19812b2653361d82e86b25f29cfa4a144 # v19.12.1
