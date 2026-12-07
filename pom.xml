@@ -31,6 +31,9 @@
         <acs.version>${acs.version.major}.${acs.version.minor}.${acs.version.revision}${acs.version.label}</acs.version>
         <repo.image.tag>${dependency.alfresco-enterprise-repo.version}</repo.image.tag>
         <share.image.tag>${dependency.alfresco-enterprise-share.version}</share.image.tag>
+
+        <!-- Not used by the build: change it to invalidate the CI Maven cache, keyed on the pom.xml hashes -->
+        <ci.cache.version>2026113000</ci.cache.version>
     </properties>
 
     <scm>
@@ -42,13 +45,10 @@
 
     <distributionManagement>
         <repository>
-            <id>alfresco-internal</id>
-            <url>https://artifacts.alfresco.com/nexus/content/repositories/internal-releases</url>
+            <id>alfresco-releases</id>
+            <!-- TODO: switch to maven.artifacts.hyland.dev once its DNS record exists -->
+            <url>https://maven.cloudsmith.io/hyland/alfresco-internal-releases/</url>
         </repository>
-        <snapshotRepository>
-            <id>alfresco-internal-snapshots</id>
-            <url>https://artifacts.alfresco.com/nexus/content/repositories/enterprise-snapshots</url>
-        </snapshotRepository>
     </distributionManagement>
 
     <modules>
