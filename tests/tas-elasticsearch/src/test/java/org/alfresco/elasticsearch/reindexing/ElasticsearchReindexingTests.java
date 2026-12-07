@@ -17,8 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.UUID;
 
-import org.apache.http.HttpHost;
-import org.opensearch.client.RestClient;
+import org.apache.hc.core5.http.HttpHost;
 import org.opensearch.client.json.jackson.JacksonJsonpMapper;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.query_dsl.QueryBuilders;
@@ -26,7 +25,7 @@ import org.opensearch.client.opensearch.core.DeleteByQueryRequest;
 import org.opensearch.client.opensearch.core.DeleteByQueryResponse;
 import org.opensearch.client.opensearch.indices.RefreshRequest;
 import org.opensearch.client.transport.OpenSearchTransport;
-import org.opensearch.client.transport.rest_client.RestClientTransport;
+import org.opensearch.client.transport.httpclient5.ApacheHttpClient5TransportBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.testng.AbstractTestNGSpringContextTests;
@@ -82,11 +81,13 @@ public class ElasticsearchReindexingTests extends AbstractTestNGSpringContextTes
 
         STEP("create ES client");
 
-        RestClient httpClient = RestClient.builder(new HttpHost(searchEngineContainer.getContainerIpAddress(),
-                searchEngineContainer.getFirstMappedPort(), "http"))
-                .build();
+        var httpHost = new HttpHost("http", searchEngineContainer.getHost(),
+                searchEngineContainer.getFirstMappedPort());
 
-        OpenSearchTransport transport = new RestClientTransport(httpClient, new JacksonJsonpMapper());
+        final OpenSearchTransport transport = ApacheHttpClient5TransportBuilder
+            .builder(httpHost)
+            .setMapper(new JacksonJsonpMapper())
+            .build();
         elasticClient = new OpenSearchClient(transport);
     }
 

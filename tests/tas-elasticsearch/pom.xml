@@ -64,12 +64,6 @@
     </dependency>
 
     <dependency>
-      <groupId>org.opensearch.client</groupId>
-      <artifactId>opensearch-rest-client</artifactId>
-      <version>${dependency.opensearch-rest-client.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>org.alfresco.tas</groupId>
       <artifactId>restapi</artifactId>
       <classifier>tests</classifier>
