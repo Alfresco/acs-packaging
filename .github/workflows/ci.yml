@@ -14,7 +14,11 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
+  JAVA_VERSION: "17"
   AZURE_AUTHENTICATION_MODE: sharedKey
   AZURE_STORAGE_ACCOUNT_NAME: acspackagingci
   AZURE_STORAGE_ACCOUNT_KEY: ${{ secrets.AZURE_PACKAGING_STORAGE_ACCOUNT_KEY }}
@@ -24,8 +28,6 @@ env:
   GIT_USERNAME: ${{ secrets.BOT_GITHUB_USERNAME }}
   GIT_EMAIL: ${{ secrets.BOT_GITHUB_EMAIL }}
   GIT_PASSWORD: ${{ secrets.BOT_GITHUB_TOKEN }}
-  MAVEN_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-  MAVEN_USERNAME: ${{ secrets.NEXUS_USERNAME }}
   QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
   QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
   CI_WORKSPACE: ${{ github.workspace }}
@@ -38,10 +40,51 @@ env:
   DTAS_VERSION: v1.5.5
 
 jobs:
+  # Only this job saves the Maven cache; tests also run when it is skipped or fails.
+  maven_cache:
+    name: "Save Maven cache"
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    if: github.event_name == 'push' && (github.ref_name == 'master' || startsWith(github.ref_name, 'release/'))
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@v12.1.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        id: setup-java-build
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        if: steps.setup-java-build.outputs.cache-hit != 'true'
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
+      - name: "Build"
+        if: steps.setup-java-build.outputs.cache-hit != 'true'
+        timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
+        run: |
+          bash ./scripts/ci/init.sh
+          bash ./scripts/ci/build.sh
+      - name: "Resolve the TAS modules dependencies"
+        if: steps.setup-java-build.outputs.cache-hit != 'true'
+        run: mvn -B -ntp -q install -f tests/pom.xml -DskipTests -Pall-tas-tests
+      # setup-java-build saves the repository after this final pruning step.
+      - name: "Prune the Maven repository"
+        if: steps.setup-java-build.outputs.cache-hit != 'true'
+        run: bash ./scripts/ci/cleanup_cache.sh
+
   veracode_sca:
     name: "Source Clear Scan (SCA)"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       (github.ref_name == 'master' || startsWith(github.ref_name, 'release/') || github.event_name == 'pull_request') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     steps:
@@ -50,20 +93,29 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Init"
         run: bash ./scripts/ci/init.sh
       - uses: Alfresco/alfresco-build-tools/.github/actions/veracode@v8.16.0
         continue-on-error: true
         with:
           srcclr-api-token: ${{ secrets.SRCCLR_API_TOKEN }}
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   veracode_sast_acs:
     name: "Pipeline SAST Scan - ACS"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       (github.ref_name == 'master' || startsWith(github.ref_name, 'release/') || github.event_name == 'pull_request') &&
       github.actor != 'dependabot[bot]' &&
       !contains(github.event.head_commit.message, '[skip tests]')
@@ -71,7 +123,13 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@v12.1.0
       - uses: actions/checkout@v4
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/github-download-file@v8.16.0
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
@@ -106,22 +164,31 @@ jobs:
         with:
           name: Veracode Pipeline-Scan Results - ACS (Human Readable)
           path: readable_output.zip
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   ### TODO: Implement SAST scan for Share when it starts working, since currently scanning Share crashes the Veracode engine
 
   pmd_scan:
     name: "PMD Scan"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       github.event_name == 'pull_request' &&
       !contains(github.event.head_commit.message, '[skip pmd]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     steps:
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@v12.1.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: Alfresco/ya-pmd-scan@v4.1.0
         with:
           classpath-build-command: "bash ./scripts/ci/init.sh && bash ./scripts/ci/build.sh"
@@ -129,7 +196,12 @@ jobs:
   tas_tests:
     name: ${{ matrix.testSuite }} TAS tests
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       contains(github.event.head_commit.message, '[tas]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
@@ -192,7 +264,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -209,13 +287,16 @@ jobs:
       - name: "Print output after failure"
         if: ${{ always() && steps.tests.outcome == 'failure' }}
         run: ${TAS_SCRIPTS}/output_logs_for_failures.sh "${{ matrix.pom-dir }}"
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   tas_tests_with_aims:
     name: ${{ matrix.testSuite }} TAS tests with AIMS
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip tas]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
@@ -243,7 +324,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -266,13 +353,16 @@ jobs:
       - name: "Dump all Docker containers logs"
         uses: Alfresco/alfresco-build-tools/.github/actions/docker-dump-containers-logs@v8.16.0
         if: failure() && (steps.tests.outcome == 'failure' || steps.env.outcome == 'failure')
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   cmis_tas_tests_elasticsearch:
     name: CMIS TAS tests - Elastic Search | ${{ matrix.testSuite }} (CMIS API)
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip search]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
@@ -305,7 +395,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -330,13 +426,16 @@ jobs:
       - name: "Dump all Docker containers logs"
         uses: Alfresco/alfresco-build-tools/.github/actions/docker-dump-containers-logs@v8.16.0
         if: failure() && (steps.tests.outcome == 'failure' || steps.env.outcome == 'failure')
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   cmis_tas_tests_opensearch:
     name: "CMIS TAS tests - Open Search (CMIS API)"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip search]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     steps:
@@ -345,7 +444,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -362,13 +467,16 @@ jobs:
       - name: "Print output after failure"
         if: ${{ always() && steps.tests.outcome == 'failure' }}
         run: ${TAS_SCRIPTS}/output_logs_for_failures.sh "tests/tas-cmis"
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   tas_tests_search_api:
     name: ${{ matrix.testSuite }} | TAS tests (Search API)
     runs-on: alfrescoPub-ubuntu2204-16G-4CPU
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       (github.ref_name == 'master' || startsWith(github.ref_name, 'release/') || github.event_name == 'pull_request') &&
       !contains(github.event.head_commit.message, '[skip search]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
@@ -429,7 +537,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -442,13 +556,16 @@ jobs:
       - name: "Dump all Docker containers logs"
         uses: Alfresco/alfresco-build-tools/.github/actions/docker-dump-containers-logs@v8.16.0
         if: failure() && steps.tests.outcome == 'failure'
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   upgrade_tas_tests:
     name: ${{ matrix.testSuite }} Upgrade TAS tests
     runs-on: alfrescoPub-ubuntu2204-16G-4CPU
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       (github.ref_name == 'master' || startsWith(github.ref_name, 'release/') || github.event_name == 'pull_request') &&
       !contains(github.event.head_commit.message, '[skip search]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
@@ -465,7 +582,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -486,13 +609,16 @@ jobs:
       - name: "Dump all Docker containers logs"
         uses: Alfresco/alfresco-build-tools/.github/actions/docker-dump-containers-logs@v8.16.0
         if: failure() && steps.tests.outcome == 'failure'
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   all_amps_tests:
     name: "All AMPs tests"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip tests]')
     steps:
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@v12.1.0
@@ -500,7 +626,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -528,13 +660,16 @@ jobs:
       - name: "Dump all Docker containers logs"
         uses: Alfresco/alfresco-build-tools/.github/actions/docker-dump-containers-logs@v8.16.0
         if: failure() && (steps.tests.outcome == 'failure' || steps.env.outcome == 'failure')
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   tas_test_with_mtls:
     name: ${{ matrix.testSuite }} TAS tests with mutal TLS
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip mtls]') &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
@@ -561,7 +696,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Generate Keystores and Truststores for Mutual TLS configuration"
         if: ${{ matrix.mtls }}
         run: |
@@ -590,13 +731,16 @@ jobs:
       - name: "Print output after failure"
         if: ${{ always() && steps.tests.outcome == 'failure' }}
         run: ${TAS_SCRIPTS}/output_logs_for_failures.sh "${{ matrix.pom-dir }}"
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   distribution_zip_content_tests:
     name: "Distribution Zip content tests (Java ${{ matrix.java-version }})"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
       fail-fast: false
@@ -608,7 +752,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -616,9 +766,10 @@ jobs:
           bash ./scripts/ci/build.sh
       - name: "Set up the environment"
         run: mvn -B -V clean install -ntp -Pags -DskipTests -Dmaven.javadoc.skip=true
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ matrix.java-version }}
+          cache-mode: restore
       - name: "Run tests"
         id: tests
         timeout-minutes: 20
@@ -626,13 +777,16 @@ jobs:
       - name: "Print output after failure"
         if: ${{ always() && steps.tests.outcome == 'failure' }}
         run: ${TAS_SCRIPTS}/output_logs_for_failures.sh "tests/tas-distribution-zip"
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   single_pipeline_image_tests:
     name: "Single Pipeline image tests (Java ${{ matrix.java-version }})"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       github.event_name != 'pull_request' &&
       !contains(github.event.head_commit.message, '[skip tests]')
     strategy:
@@ -645,7 +799,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -675,13 +835,16 @@ jobs:
         run: |
           cd dtas
           pytest --configuration ../tests/pipeline-all-amps/repo/target/dtas/dtas-config.json tests/ -s
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   test_tomcat_deployment:
     name: "Test Tomcat deployment"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       !contains(github.event.head_commit.message, '[skip tests]')
     steps:
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@v12.1.0
@@ -689,7 +852,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: |
@@ -712,7 +881,12 @@ jobs:
   pipeline_test_docker_release:
     name: "Upload docker images needed for pipeline tests: <acs.version>-<PIPELINE_TAG_TEXT_INSERT>-<build>"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: [maven_cache]
     if: >
+      !cancelled() &&
       contains(github.event.head_commit.message, '[pipeline_docker]')
     services:
       registry:
@@ -725,7 +899,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@v8.16.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@v8.16.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
         with:
@@ -748,5 +928,3 @@ jobs:
       - name: "Update images"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: mvn -B -V clean install -ntp -DskipTests -Dmaven.javadoc.skip=true -Ppush-docker-images,pipeline,release-branch -Drepo.image.tag=latest -Dshare.image.tag=latest -Dimage.tag=${IMAGE_TAG} -Ddocker.quay-expires.value=1w -Drepo.skipDockerImage=false -Dshare.skipDockerImage=false
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
