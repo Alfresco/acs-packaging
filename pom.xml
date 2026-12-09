@@ -18,8 +18,7 @@
         <dependency.alfresco-enterprise-share.version>27.1.0.10</dependency.alfresco-enterprise-share.version>
 
         <alfresco.rm-enterprise-rest-api-explorer.version>3.0.2</alfresco.rm-enterprise-rest-api-explorer.version>
-
-        <alfresco.s3connector.version>8.0.1</alfresco.s3connector.version>
+        <alfresco.s3connector.version>8.0.2-A.1</alfresco.s3connector.version>
         <alfresco.azure-connector.version>6.0.0</alfresco.azure-connector.version>
         <alfresco.gcsconnector.version>1.0.0</alfresco.gcsconnector.version>
         <alfresco.salesforce-connector.version>4.1.0</alfresco.salesforce-connector.version>
