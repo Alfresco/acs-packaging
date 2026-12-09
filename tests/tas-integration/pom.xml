@@ -9,7 +9,7 @@
     <parent>
         <groupId>org.alfresco</groupId>
         <artifactId>content-repository-tests</artifactId>
-        <version>27.1.0-A.1-SNAPSHOT</version>
+        <version>27.1.0-A.3-SNAPSHOT</version>
     </parent>
 
     <developers>
@@ -78,11 +78,6 @@
             <artifactId>jakarta.mail</artifactId>
         </dependency>
 
-        <dependency>
-            <groupId>org.codehaus.groovy</groupId>
-            <artifactId>groovy</artifactId>
-            <version>${dependency.groovy.version}</version>
-        </dependency>
         <!-- FTP -->
         <dependency>
             <groupId>org.alfresco.tas</groupId>
