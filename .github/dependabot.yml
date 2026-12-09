@@ -1,4 +1,11 @@
 version: 2
+registries:
+  alfresco-internal-cloudsmith:
+    type: maven-repository
+    url: https://artifacts.hyland.dev/basic/alfresco-internal/maven/
+    username: ${{secrets.CLOUDSMITH_USERNAME}}
+    password: ${{secrets.CLOUDSMITH_API_KEY}}
+
 updates:
 - package-ecosystem: maven
   directory: "/"
@@ -33,6 +40,8 @@ updates:
   - dependency-name: org.alfresco.maven.plugin:alfresco-maven-plugin
     versions:
     - 4.1.0
+  registries:
+  - alfresco-internal-cloudsmith
 - package-ecosystem: "github-actions"
   directory: "/"
   schedule:
