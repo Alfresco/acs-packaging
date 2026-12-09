@@ -1,10 +1,10 @@
 version: 2
 registries:
-  maven-repository-artifacts-alfresco-com-nexus-content-groups-int:
+  alfresco-internal-cloudsmith:
     type: maven-repository
-    url: https://artifacts.alfresco.com/nexus/content/groups/internal
-    username: ${{secrets.NEXUS_USERNAME}}
-    password: ${{secrets.NEXUS_PASSWORD}}
+    url: https://artifacts.hyland.dev/basic/alfresco-internal/maven/
+    username: ${{secrets.CLOUDSMITH_USERNAME}}
+    password: ${{secrets.CLOUDSMITH_API_KEY}}
 
 updates:
 - package-ecosystem: maven
@@ -41,7 +41,7 @@ updates:
     versions:
     - 4.1.0
   registries:
-  - maven-repository-artifacts-alfresco-com-nexus-content-groups-int
+  - alfresco-internal-cloudsmith
 - package-ecosystem: "github-actions"
   directory: "/"
   schedule:
