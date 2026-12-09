@@ -11,8 +11,6 @@ env:
   AWS_REGION: eu-west-1
   DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
   DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-  MAVEN_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-  MAVEN_USERNAME: ${{ secrets.NEXUS_USERNAME }}
   QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
   QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
   GITHUB_ACTIONS_DEPLOY_TIMEOUT: 60
@@ -36,11 +34,17 @@ jobs:
 
   run_ci:
     uses: ./.github/workflows/ci.yml
+    permissions:
+      id-token: write
+      contents: read
     secrets: inherit
 
   docker_latest:
     name: "Update latest and Single Pipeline <acs>-<build> images"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [run_ci, commit_parser]
     if: >
       !(failure() || cancelled()) &&
@@ -65,9 +69,13 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
         with:
@@ -85,12 +93,13 @@ jobs:
       - name: "Update images"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         run: mvn -B -V clean install -ntp -DskipTests -Dmaven.javadoc.skip=true -Dbuild-number=${COMPUTED_BUILD_NUMBER} -Pags -Ppush-docker-images,pipeline
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   release:
     name: "Release and Copy to S3 Staging Bucket"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [docker_latest, commit_parser]
     if: >
       !(failure() || cancelled()) &&
@@ -121,9 +130,13 @@ jobs:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       - name: Set up QEMU
         uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
@@ -150,17 +163,15 @@ jobs:
           development-version: ${{ env.DEVELOPMENT_VERSION }}
           release-profile: "release,all-tas-tests,pipeline,ags"
           maven-args: "-Darguments=-Prelease,all-tas-tests,pipeline -Pags -DskipTests -Dbuild-number=${{ env.COMPUTED_BUILD_NUMBER }}"
-      - name: "Copy share distribution to public Nexus"
+      - name: "Copy share distribution to Cloudsmith community releases"
         run: |
           source scripts/ci/build_functions.sh
           copyArtifactToAnotherRepo org.alfresco alfresco-content-services-share-distribution \
             "${RELEASE_VERSION}" zip \
-            alfresco-enterprise-releases \
-            https://nexus.alfresco.com/nexus/content/repositories/releases/
+            alfresco-releases \
+            https://maven.cloudsmith.io/hyland/alfresco-community-releases/
       - name: "Prepare staging artifacts"
         run: bash scripts/ci/prepare_staging_deploy.sh
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
       - name: "Configure AWS credentials"
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
         with:
@@ -180,6 +191,9 @@ jobs:
   publish:
     name: "Copy to S3 Release Bucket"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [release, commit_parser]
     if: >
       !(failure() || cancelled()) &&
@@ -195,9 +209,13 @@ jobs:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Init"
         run: bash ./scripts/ci/init.sh
       - name: "Rebuild the artifacts and publish them to enterprise-releases"
@@ -217,12 +235,13 @@ jobs:
           bash scripts/ci/copy_to_release_bucket.sh $COMPUTED_BUILD_NUMBER
           bash scripts/ci/copy_share_to_release_bucket.sh
           bash scripts/ci/copy_ags_to_release_bucket.sh
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
 
   update_downstream:
     name: "Update acs-community-packaging (after release)"
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs: [publish, commit_parser]
     if: >
       !(failure() || cancelled()) &&
@@ -249,9 +268,13 @@ jobs:
           yml_path: .github/release-versions.yml
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/free-hosted-runner-disk-space@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
-      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@30c1953fd4ad6e52062d7eba444298fe1701d1df # v18.22.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@ad8cc4176bd3bb67d9dac15a6525a242ad1350ff # v19.18.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
+          cache-mode: restore
+      - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@f3b931eb59ada4485cdf7440ae3c65ce34f0a749 # v19.12.0
+        with:
+          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - name: "Init"
         run: bash ./scripts/ci/init.sh
       - name: "Update downstream"
@@ -279,5 +302,3 @@ jobs:
           message: ${{ steps.commit-meta.outputs.message }}
           allow-empty-commit: ${{ steps.commit-meta.outputs.allow-empty-commit }}
           if-no-commit: info
-      - name: "Clean Maven cache"
-        run: bash ./scripts/ci/cleanup_cache.sh
