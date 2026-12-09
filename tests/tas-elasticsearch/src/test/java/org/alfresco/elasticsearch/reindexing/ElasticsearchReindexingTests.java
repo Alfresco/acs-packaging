@@ -85,9 +85,9 @@ public class ElasticsearchReindexingTests extends AbstractTestNGSpringContextTes
                 searchEngineContainer.getFirstMappedPort());
 
         final OpenSearchTransport transport = ApacheHttpClient5TransportBuilder
-            .builder(httpHost)
-            .setMapper(new JacksonJsonpMapper())
-            .build();
+                .builder(httpHost)
+                .setMapper(new JacksonJsonpMapper())
+                .build();
         elasticClient = new OpenSearchClient(transport);
     }
 
