@@ -427,7 +427,7 @@ jobs:
             db-properties: -Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco
             compose-file: docker-compose-mariadb.yml
           - testSuite: MS SQL 2022
-            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433 -Ddb.txn.isolation=4096 -Ddb.pool.max=275
+            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433\;trustServerCertificate=true -Ddb.txn.isolation=4096 -Ddb.pool.max=275 # pragma: allowlist secret
             compose-file: docker-compose-mssql.yml
     steps:
       - name: "Generate GitHub App token"

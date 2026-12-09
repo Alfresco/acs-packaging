@@ -28,6 +28,9 @@
         <alfresco.ais.version>3.5.0</alfresco.ais.version>
         <alfresco.hxinsight-connector.version>2.0.2</alfresco.hxinsight-connector.version>
 
+        <!-- ACS-12683 PoC: overrides the version inherited from alfresco-enterprise-repo -->
+        <dependency.mssql-jdbc.version>13.6.3.jre11</dependency.mssql-jdbc.version>
+
 
         <acs.version>${acs.version.major}.${acs.version.minor}.${acs.version.revision}${acs.version.label}</acs.version>
         <repo.image.tag>${dependency.alfresco-enterprise-repo.version}</repo.image.tag>
