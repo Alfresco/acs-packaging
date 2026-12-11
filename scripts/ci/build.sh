@@ -148,7 +148,7 @@ mvn dependency:copy -Dartifact=com.oracle.database.jdbc:ojdbc11:${ORACLE_JDBC_TA
 
 source tests/environment/.env
 
-if [[ "${ES_CONNECTOR_TAG}" = [[:cntrl:]] ]]
+if [[ -z "${ES_CONNECTOR_TAG//[[:cntrl:]]/}" ]]
 then
   ES_CONNECTOR_TAG=$(mvn help:evaluate -Dexpression=dependency.alfresco-search-index-model.version -q -DforceStdout)
   export ES_CONNECTOR_TAG
