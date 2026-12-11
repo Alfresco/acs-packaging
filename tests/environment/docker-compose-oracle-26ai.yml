@@ -12,7 +12,7 @@ services:
       test: ["CMD-SHELL", "echo exit | sqlplus -L -s alfresco/alfresco@//localhost:1521/FREEPDB1"]
       interval: 10s
       timeout: 10s
-      retries: 60
+      retries: 90
     ports:
       - 1521:1521
 
