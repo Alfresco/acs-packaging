@@ -429,6 +429,12 @@ jobs:
           - testSuite: MS SQL 2022
             db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433 -Ddb.txn.isolation=4096 -Ddb.pool.max=275
             compose-file: docker-compose-mssql.yml
+          - testSuite: Oracle 19.3.0-ee
+            db-properties: -Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/PDB1 -Ddb.username=alfresco -Ddb.password=alfresco
+            compose-file: docker-compose-oracle.yml
+          - testSuite: Oracle 23.26.3.0-lite
+            db-properties: -Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/FREEPDB1?oracle.net.disableOob=true -Ddb.username=alfresco -Ddb.password=alfresco
+            compose-file: docker-compose-oracle-26ai.yml
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -563,6 +569,14 @@ jobs:
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: mssql
+          - testSuite: Elasticsearch Oracle 19.3.0-ee
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: oracle
+          - testSuite: Elasticsearch Oracle 26ai (23.26.3.0-lite)
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: oracle-26ai
           - testSuite: Opensearch
             profiles: all-tas-tests,elastic
             search-engine-type: opensearch

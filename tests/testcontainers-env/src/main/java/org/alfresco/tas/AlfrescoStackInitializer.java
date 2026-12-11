@@ -29,6 +29,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.lifecycle.Startable;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
 import org.testng.Assert;
 import org.testng.util.Strings;
 
@@ -133,6 +134,7 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
         case MSSQL_DB:
             return createMsSqlContainer();
         case ORACLE_DB:
+        case ORACLE_26AI_DB:
             return createOracleDBContainer();
         default:
             throw new IllegalArgumentException("Database not set.");
@@ -333,9 +335,10 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
 
     private OracleContainer createOracleDBContainer()
     {
-        DockerImageName oracleImageName = DockerImageName.parse(getImagesConfig().getOracleImage());
+        DatabaseType databaseType = getImagesConfig().getDatabaseType();
+        String image = databaseType == DatabaseType.ORACLE_26AI_DB ? getImagesConfig().getOracle26aiImage() : getImagesConfig().getOracleImage();
 
-        return new OracleContainer(oracleImageName)
+        return new OracleContainer(DockerImageName.parse(image), databaseType)
                 .withNetwork(network)
                 .withNetworkAliases("oracle");
     }
@@ -484,6 +487,8 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
 
         String getOracleImage();
 
+        String getOracle26aiImage();
+
         DatabaseType getDatabaseType();
 
         String getRepositoryImage();
@@ -582,6 +587,12 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
         }
 
         @Override
+        public String getOracle26aiImage()
+        {
+            return "container-registry.oracle.com/database/free:23.26.3.0-lite";
+        }
+
+        @Override
         public String getRepositoryImage()
         {
             return getSystemProperty("repoimage", "alfresco/alfresco-content-repository:latest");
@@ -620,22 +631,39 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
 
     private static class OracleContainer<SELF extends OracleContainer<SELF>> extends JdbcDatabaseContainer<SELF>
     {
+        private static final String ALFRESCO_USER_SCRIPT = "../environment/oracle-init/create-alfresco-db.sql";
 
-        OracleContainer(DockerImageName dockerImageName)
+        private final DatabaseType databaseType;
+
+        OracleContainer(DockerImageName dockerImageName, DatabaseType databaseType)
         {
             super(dockerImageName);
+            this.databaseType = databaseType;
             addExposedPort(1521);
-            waitingFor(Wait.forLogMessage(".*DATABASE IS READY TO USE.*", 1)
+            String readyMessage = isFree() ? ".*DONE: Executing user defined scripts.*" : ".*DATABASE IS READY TO USE.*";
+            waitingFor(Wait.forLogMessage(readyMessage, 1)
                     .withStartupTimeout(Duration.ofMinutes(3)));
+        }
+
+        private boolean isFree()
+        {
+            return databaseType == DatabaseType.ORACLE_26AI_DB;
         }
 
         @Override
         protected void configure()
         {
-            addEnv("ORACLE_SID", "ORCL");
-            addEnv("ORACLE_PDB", "PDB1");
-            addEnv("ORACLE_PWD", DatabaseType.ORACLE_DB.getPassword());
+            addEnv("ORACLE_PWD", databaseType.getPassword());
             addEnv("ORACLE_CHARACTERSET", "UTF8");
+            if (isFree())
+            {
+                withCopyFileToContainer(MountableFile.forHostPath(ALFRESCO_USER_SCRIPT, 0644), "/opt/oracle/scripts/startup/create-alfresco-db.sql");
+            }
+            else
+            {
+                addEnv("ORACLE_SID", "ORCL");
+                addEnv("ORACLE_PDB", "PDB1");
+            }
         }
 
         @Override
@@ -659,31 +687,37 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
         @Override
         public String getDriverClassName()
         {
-            return DatabaseType.ORACLE_DB.getDriver();
+            return databaseType.getDriver();
         }
 
         @Override
         public String getJdbcUrl()
         {
             final String additionalUrlParams = constructUrlParameters("?", "&");
-            return DatabaseType.ORACLE_DB.getUrl() + additionalUrlParams;
+            return databaseType.getUrl() + additionalUrlParams;
         }
 
         @Override
         public String getUsername()
         {
-            return DatabaseType.ORACLE_DB.getUsername();
+            return databaseType.getUsername();
         }
 
         @Override
         public String getPassword()
         {
-            return DatabaseType.ORACLE_DB.getPassword();
+            return databaseType.getPassword();
         }
 
         @Override
         protected void waitUntilContainerStarted()
         {
+            // Oracle Free gets oracle.net.disableOob from its JDBC URL instead
+            if (isFree())
+            {
+                getWaitStrategy().waitUntilReady(this);
+                return;
+            }
             try
             {
                 ExecResult r = execInContainer("/bin/sh", "-c", "echo DISABLE_OOB=ON >> /opt/oracle/product/19c/dbhome_1/network/admin/sqlnet.ora");

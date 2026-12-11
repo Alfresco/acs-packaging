@@ -1,0 +1,22 @@
+services:
+  database:
+    image: container-registry.oracle.com/database/free:23.26.3.0-lite
+    mem_limit: 4g
+    environment:
+      - ORACLE_PWD=alfresco
+      - ORACLE_CHARACTERSET=UTF8
+    command: /bin/bash -c "exec $$ORACLE_BASE/$$RUN_FILE"
+    volumes:
+      - ./oracle-init/create-alfresco-db.sql:/opt/oracle/scripts/startup/create-alfresco-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "echo exit | sqlplus -L -s alfresco/alfresco@//localhost:1521/FREEPDB1"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+    ports:
+      - 1521:1521
+
+  alfresco:
+    depends_on:
+      database:
+        condition: service_healthy
