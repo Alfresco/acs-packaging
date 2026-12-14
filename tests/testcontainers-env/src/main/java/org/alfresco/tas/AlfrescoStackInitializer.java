@@ -589,7 +589,7 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
         @Override
         public String getOracle26aiImage()
         {
-            return "container-registry.oracle.com/database/free:23.26.3.0-lite";
+            return "container-registry.oracle.com/database/free:" + envProperties.apply("ORACLE_26AI_TAG");
         }
 
         @Override
