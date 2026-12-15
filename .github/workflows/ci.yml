@@ -432,7 +432,7 @@ jobs:
           - testSuite: Oracle 19.3.0-ee
             db-properties: -Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/PDB1 -Ddb.username=alfresco -Ddb.password=alfresco
             compose-file: docker-compose-oracle.yml
-          - testSuite: Oracle 23.26.3.0-lite
+          - testSuite: Oracle 23.26.4.0-lite
             db-properties: -Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/FREEPDB1?oracle.net.disableOob=true -Ddb.username=alfresco -Ddb.password=alfresco
             compose-file: docker-compose-oracle-26ai.yml
     steps:
@@ -573,7 +573,7 @@ jobs:
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: oracle
-          - testSuite: Elasticsearch Oracle 26ai (23.26.3.0-lite)
+          - testSuite: Elasticsearch Oracle 26ai (23.26.4.0-lite)
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: oracle-26ai
