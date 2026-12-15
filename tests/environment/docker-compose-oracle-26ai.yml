@@ -5,7 +5,6 @@ services:
     environment:
       - ORACLE_PWD=alfresco
       - ORACLE_CHARACTERSET=UTF8
-    command: /bin/bash -c "exec $$ORACLE_BASE/$$RUN_FILE"
     volumes:
       - ./oracle-init/create-alfresco-db.sql:/opt/oracle/scripts/startup/create-alfresco-db.sql:ro
     healthcheck:

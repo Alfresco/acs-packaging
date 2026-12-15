@@ -57,7 +57,7 @@ This file lists the recommended components for this Service Pack. Use it along w
 |---|---|---|
 | MySQL | 8.0 | |
 | MS SQL Server | 2022 | 2019 |
-| Oracle | 23c | |
+| Oracle | 26ai| 19c|
 | PostgreSQL | 16.6 | 15.10, 14.15 |
 | MariaDB | 11.8 | 10.11 |
 | Amazon Aurora PostgreSQL | 15.5 | |
@@ -68,7 +68,7 @@ This file lists the recommended components for this Service Pack. Use it along w
 | MySQL connector | @dependency.mysql.version@ |
 | MariaDB Java Client | 2.7.2 |
 | PostgreSQL | @dependency.postgresql.version@ |
-| Oracle JDBC ojdbc11 | 23.26.4.0.0 |  |
+| Oracle JDBC ojdbc17 | 23.26.4.0.0 |  |
 | Microsoft JDBC Driver | 9.2.1.jre11 | 8.4.1.jre11 |
 
 ##### Application Servers

@@ -657,7 +657,7 @@ public class AlfrescoStackInitializer implements ApplicationContextInitializer<C
             addEnv("ORACLE_CHARACTERSET", "UTF8");
             if (isFree())
             {
-                withCopyFileToContainer(MountableFile.forHostPath(ALFRESCO_USER_SCRIPT, 0644), "/opt/oracle/scripts/startup/create-alfresco-db.sql");
+                withCopyFileToContainer(MountableFile.forHostPath(ALFRESCO_USER_SCRIPT, 420), "/opt/oracle/scripts/startup/create-alfresco-db.sql");
             }
             else
             {
