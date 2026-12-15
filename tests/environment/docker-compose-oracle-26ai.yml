@@ -2,6 +2,7 @@ services:
   database:
     image: container-registry.oracle.com/database/free:${ORACLE_26AI_TAG}
     mem_limit: 4g
+    command: []
     environment:
       - ORACLE_PWD=alfresco
       - ORACLE_CHARACTERSET=UTF8
