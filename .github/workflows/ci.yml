@@ -128,7 +128,7 @@ jobs:
         run: python -m unittest discover -s scripts/ci/changelog -p 'test_*.py'
       - name: "Fetch alfresco-community-repo fragments"
         run: bash scripts/ci/changelog/fetch_fragments.sh alfresco-community-repo "${COMMUNITY_REF}" "${RUNNER_TEMP}/alfresco-community-repo"
-        with:
+        env:
           AUTH: x-access-token:${{ steps.app-token.outputs.token }}@
       - name: "Assemble the changelog"
         run: |
