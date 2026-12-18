@@ -129,8 +129,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         id: setup-java-build
@@ -181,8 +179,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -297,8 +293,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -371,8 +365,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -453,8 +445,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
@@ -519,8 +509,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -630,8 +618,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
@@ -692,8 +678,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -749,8 +733,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -843,8 +825,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -922,8 +902,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -983,8 +961,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share,alfresco-deployment-test-automation-scripts
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -1065,8 +1041,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -1125,8 +1099,6 @@ jobs:
           repositories: alfresco-enterprise-repo,alfresco-enterprise-share
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
