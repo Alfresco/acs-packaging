@@ -43,7 +43,16 @@ for setting in java-version alf-licence-s3-path python-version dtas-version; do
     fail "${setting} must be passed by a release branch's caller; it has no \"none\""
   fi
 done
-scalar() { resolve "$1" "$2" | jq -r 'tostring'; }
+# Used as written: parsing "3.10" as YAML would turn it into 3.1
+scalar() {
+  local value="${1#"${1%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  if [[ -n "${value}" ]]; then
+    echo "${value}"
+  else
+    yq -r ".[\"$2\"]" "${defaults}"
+  fi
+}
 
 java_version=$(scalar "${INPUT_JAVA_VERSION:-}" java-version)
 [[ "${java_version}" =~ ^[0-9]+$ ]] || fail "java-version must be a number, for example \"21\""

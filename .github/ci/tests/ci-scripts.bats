@@ -143,6 +143,17 @@ make_repo() {
     [[ "$output" == *"mariadb-tag"* ]]
 }
 
+@test "scalar inputs are used exactly as written (3.10 stays 3.10)" {
+    export INPUT_PYTHON_VERSION="3.10"
+    export INPUT_JAVA_VERSION=" 17 "
+
+    run bash "$RESOLVE"
+
+    [ "$status" -eq 0 ]
+    [ "$(get_output python-version)" = "3.10" ]
+    [ "$(get_output java-version)" = "17" ]
+}
+
 @test "a TAS entry without compose-file is rejected" {
     export INPUT_TAS_TESTS='- { testSuite: Email, pom-dir: tests/tas-email, profiles: all-tas-tests, deploy-timeout: 30 }'
 
@@ -315,4 +326,17 @@ make_repo() {
 
     [ "$status" -eq 0 ]
     diff "$BATS_TEST_TMPDIR/defaults_output" "$GITHUB_OUTPUT"
+}
+
+# --- ci.yml stays in sync with the scripts ---------------------------------------------------------
+
+@test "ci.yml declares, resolves and outputs every setting the cut script passes" {
+    CI_YML="${CI_YML:-$CI_DIR/../workflows/ci.yml}"
+
+    [ "$(yq '.on.workflow_call.inputs | keys | join(",")' "$CI_YML")" = "run-maven-cache-job,$(IFS=,; echo "${SETTINGS[*]}")" ]
+    for i in "${!SETTINGS[@]}"; do
+        s="${SETTINGS[$i]}"
+        [ "$(yq ".jobs.commit_parser.outputs.\"$s\"" "$CI_YML")" = "\${{ steps.ci-config.outputs.$s }}" ]
+        [ "$(yq ".jobs.commit_parser.steps[] | select(.id == \"ci-config\") | .env.${INPUTS[$i]}" "$CI_YML")" = "\${{ inputs.$s }}" ]
+    done
 }
