@@ -41,8 +41,9 @@ Flag each of these, naming the job or line and the release branches it would bre
    called workflow cannot exceed its caller's permissions.
 7. **Job outputs.** Values that look like passwords are dropped from job outputs. Keep credentials out of
    `defaults.yml` and the resolver's outputs; map them inside the job instead.
-8. **Re-runs.** Re-running a release branch run reuses the old workflow version. Do not suggest a re-run to pick up
-   a master CI fix; a new commit on the branch is needed.
+8. **Re-runs.** "Re-run all jobs" on a release branch picks up master's latest CI. "Re-run failed jobs" or a
+   single-job re-run, including the auto-retry workflow, reuses the first attempt's version. To try a master CI fix
+   on a release branch, re-run all jobs or push a new commit.
 9. **Tests.** A change to `.github/ci/` must update `.github/ci/tests/ci-scripts.bats`.
 
 If none of these apply, say that the change is safe for release branches and why, in one sentence.
