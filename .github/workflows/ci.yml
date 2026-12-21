@@ -426,9 +426,18 @@ jobs:
           - testSuite: MariaDB 11.8
             db-properties: -Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco
             compose-file: docker-compose-mariadb.yml
+            mariadb-tag: "11.8"
+          - testSuite: MariaDB 12.3
+            db-properties: -Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco
+            compose-file: docker-compose-mariadb.yml
+            mariadb-tag: "12.3"
           - testSuite: MS SQL 2022
             db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433\;trustServerCertificate=true -Ddb.txn.isolation=4096 -Ddb.pool.max=275 # pragma: allowlist secret
             compose-file: docker-compose-mssql.yml
+          - testSuite: MS SQL 2025
+            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433\;trustServerCertificate=true -Ddb.txn.isolation=4096 -Ddb.pool.max=275 # pragma: allowlist secret
+            compose-file: docker-compose-mssql.yml
+            mssql-tag: "2025-CU9-ubuntu-22.04"
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -441,6 +450,12 @@ jobs:
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+      - name: "Set MariaDB version"
+        if: ${{ matrix.mariadb-tag != '' }}
+        run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MS SQL version"
+        if: ${{ matrix.mssql-tag != '' }}
+        run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
@@ -559,10 +574,21 @@ jobs:
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: mariadb
-          - testSuite: Elasticsearch MS SQL
+            mariadb-tag: "11.8"
+          - testSuite: Elasticsearch Maria DB 12.3
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: mariadb
+            mariadb-tag: "12.3"
+          - testSuite: Elasticsearch MS SQL 2022
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: mssql
+          - testSuite: Elasticsearch MS SQL 2025
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: mssql
+            mssql-tag: "2025-CU9-ubuntu-22.04"
           - testSuite: Opensearch
             profiles: all-tas-tests,elastic
             search-engine-type: opensearch
@@ -579,6 +605,12 @@ jobs:
             profiles: all-tas-tests,elastic-basic-auth
             search-engine-type: elasticsearch
             db-type: mariadb
+            mariadb-tag: "11.8"
+          - testSuite: Elasticsearch Basic Auth MariaDB 12.3
+            profiles: all-tas-tests,elastic-basic-auth
+            search-engine-type: elasticsearch
+            db-type: mariadb
+            mariadb-tag: "12.3"
           - testSuite: Elasticsearch Basic Auth MS SQL
             profiles: all-tas-tests,elastic-basic-auth
             search-engine-type: elasticsearch
@@ -599,6 +631,12 @@ jobs:
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+      - name: "Set MariaDB version"
+        if: ${{ matrix.mariadb-tag != '' }}
+        run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MS SQL version"
+        if: ${{ matrix.mssql-tag != '' }}
+        run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ env.JAVA_VERSION }}

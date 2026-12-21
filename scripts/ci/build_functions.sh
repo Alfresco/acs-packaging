@@ -76,12 +76,7 @@ function remoteBranchExists() {
   local REMOTE_REPO="${1}"
   local BRANCH="${2}"
 
-  # run outside of the checkout (like cloneRepo), so only ${AUTH} is used; keep stderr visible
-  pushd "$(dirname "${BASH_SOURCE[0]}")/../../../" >/dev/null
-  git ls-remote --exit-code --heads "https://${AUTH}${REMOTE_REPO}" "${BRANCH_NAME}" >/dev/null
-  local RESULT=$?
-  popd >/dev/null
-  return ${RESULT}
+  git ls-remote --exit-code --heads "https://${AUTH}${REMOTE_REPO}" "${BRANCH_NAME}" &>/dev/null
 }
 
 function identifyUpstreamSourceBranch() {

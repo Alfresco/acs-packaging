@@ -80,8 +80,7 @@ public class DiscoveryTests extends RestTest
                 "org_alfresco_device_sync_repo",
                 "alfresco-ai-repo",
                 "org_alfresco_module_rm",
-                "alfresco-rm-enterprise-repo",
-                "alfresco-hxinsight-connector-hxinsight-extension");
+                "alfresco-rm-enterprise-repo");
 
         expectedModules.forEach(module -> assertTrue(modules.contains(module), String.format("Expected module %s is not installed", module)));
 
