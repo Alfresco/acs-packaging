@@ -466,13 +466,18 @@ jobs:
       - name: "Set up the environment configuration"
         env:
           DB: ${{ matrix.db }}
+          POSTGRES_PROPERTIES: "-Ddb.driver=org.postgresql.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:postgresql://database:5432/alfresco" # pragma: allowlist secret
+          MYSQL_PROPERTIES: "-Ddb.driver=com.mysql.cj.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mysql://database:3306/alfresco" # pragma: allowlist secret
+          MARIADB_PROPERTIES: "-Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco" # pragma: allowlist secret
+          MSSQL_PROPERTIES: "-Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433 -Ddb.txn.isolation=4096 -Ddb.pool.max=275" # pragma: allowlist secret
+          ORACLE_PROPERTIES: "-Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/PDB1 -Ddb.username=alfresco -Ddb.password=alfresco" # pragma: allowlist secret
         run: |
           case "${DB}" in
-            postgres) compose=docker-compose-postgres.yml; props="-Ddb.driver=org.postgresql.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:postgresql://database:5432/alfresco" ;; # pragma: allowlist secret
-            mysql) compose=docker-compose-mysql.yml; props="-Ddb.driver=com.mysql.cj.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mysql://database:3306/alfresco" ;; # pragma: allowlist secret
-            mariadb) compose=docker-compose-mariadb.yml; props="-Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco" ;; # pragma: allowlist secret
-            mssql) compose=docker-compose-mssql.yml; props="-Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433 -Ddb.txn.isolation=4096 -Ddb.pool.max=275" ;; # pragma: allowlist secret
-            oracle) compose=docker-compose-oracle.yml; props="-Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/PDB1 -Ddb.username=alfresco -Ddb.password=alfresco" ;; # pragma: allowlist secret
+            postgres) compose=docker-compose-postgres.yml; props="${POSTGRES_PROPERTIES}" ;;
+            mysql) compose=docker-compose-mysql.yml; props="${MYSQL_PROPERTIES}" ;;
+            mariadb) compose=docker-compose-mariadb.yml; props="${MARIADB_PROPERTIES}" ;;
+            mssql) compose=docker-compose-mssql.yml; props="${MSSQL_PROPERTIES}" ;;
+            oracle) compose=docker-compose-oracle.yml; props="${ORACLE_PROPERTIES}" ;;
             *) echo "::error::Unknown db ${DB}"; exit 1 ;;
           esac
           {
