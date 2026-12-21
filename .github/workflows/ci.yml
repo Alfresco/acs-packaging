@@ -39,7 +39,7 @@ jobs:
       run-maven-cache-job: ${{ inputs.run-maven-cache-job || false }}
       java-version: "17"
       alf-licence-s3-path: "s3://acs-license/acs/alf23-allenabled.lic"
-      python-version: "3.8.12"
+      python-version: "3.12.16"
       dtas-version: "v1.5.5"
       tas-tests: |
         - { testSuite: REST API part1, pom-dir: tests/tas-restapi, profiles: "all-tas-tests,run-restapi-part1", compose-file: docker-compose-rest-api-tests.yml, deploy-timeout: 60 }
