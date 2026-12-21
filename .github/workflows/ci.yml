@@ -154,15 +154,29 @@ jobs:
       !contains(needs.commit_parser.outputs.title, '[skip tests]')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # 23.x release branches have no pre-commit configuration
+      - name: "Check for a pre-commit configuration"
+        id: config
+        run: |
+          if [[ -f .pre-commit-config.yaml ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No .pre-commit-config.yaml on this branch, skipping pre-commit"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+        if: steps.config.outputs.present == 'true'
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+        if: steps.config.outputs.present == 'true'
         with:
           java-version: ${{ needs.commit_parser.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+        if: steps.config.outputs.present == 'true'
         with:
           oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/pre-commit@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+        if: steps.config.outputs.present == 'true'
 
   test_run_check:
     name: "Test run check"
