@@ -56,18 +56,20 @@ dtas_version=$(scalar "${INPUT_DTAS_VERSION:-}" dtas-version)
 
 str='type == "string"'
 num='type == "number"'
+# Optional; a quoted version, as it is written into tests/environment/.env
+tag='(has("mariadb-tag") | not) or (."mariadb-tag" | type == "string" and test("^[0-9]+(\\.[0-9]+)*$"))'
 
 tas_tests=$(resolve "${INPUT_TAS_TESTS:-}" tas-tests)
 jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.\"pom-dir\" | ${str}) and (.profiles | ${str}) and (.\"compose-file\" | ${str}) and (.\"deploy-timeout\" | ${num}))" <<<"${tas_tests}" >/dev/null \
   || fail "tas-tests: every entry needs a testSuite, pom-dir, profiles, compose-file and a deploy-timeout in minutes"
 
 cmis_search_tests=$(resolve "${INPUT_CMIS_SEARCH_TESTS:-}" cmis-search-tests)
-jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.db | IN(\"postgres\", \"mysql\", \"mariadb\", \"mssql\", \"oracle\")))" <<<"${cmis_search_tests}" >/dev/null \
-  || fail "cmis-search-tests: every entry needs a testSuite and a db (postgres, mysql, mariadb, mssql or oracle)"
+jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.db | IN(\"postgres\", \"mysql\", \"mariadb\", \"mssql\", \"oracle\")) and (${tag}))" <<<"${cmis_search_tests}" >/dev/null \
+  || fail "cmis-search-tests: every entry needs a testSuite and a db (postgres, mysql, mariadb, mssql or oracle); a mariadb-tag must be a quoted version"
 
 search_api_tests=$(resolve "${INPUT_SEARCH_API_TESTS:-}" search-api-tests)
-jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.profiles | ${str}) and (.\"search-engine-type\" | ${str}) and (.\"db-type\" | ${str}))" <<<"${search_api_tests}" >/dev/null \
-  || fail "search-api-tests: every entry needs a testSuite, profiles, search-engine-type and db-type"
+jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.profiles | ${str}) and (.\"search-engine-type\" | ${str}) and (.\"db-type\" | ${str}) and (${tag}))" <<<"${search_api_tests}" >/dev/null \
+  || fail "search-api-tests: every entry needs a testSuite, profiles, search-engine-type and db-type; a mariadb-tag must be a quoted version"
 
 mtls_tests=$(resolve "${INPUT_MTLS_TESTS:-}" mtls-tests)
 jq -e "type == \"array\" and all(.[]; (.testSuite | ${str}) and (.\"pom-dir\" | ${str}) and (.profiles | ${str}) and (.\"compose-file\" | ${str}) and (.disabledHostnameVerification | type == \"boolean\") and (.\"deploy-timeout\" | ${num}))" <<<"${mtls_tests}" >/dev/null \

@@ -26,22 +26,26 @@ tas-tests:
   - { testSuite: SCIM, pom-dir: tests/tas-integration, profiles: run-scim, compose-file: docker-compose-scim-tests.yml, deploy-timeout: 10 }
 
 # CMIS tests against Elasticsearch. The workflow maps db to its compose file and connection properties, which hold
-# passwords and so cannot be job outputs. The DB image version comes from the branch's compose file.
+# passwords and so cannot be job outputs. The DB image version comes from the branch's compose file, except that
+# mariadb-tag (quoted) sets MARIADB_TAG in tests/environment/.env.
 cmis-search-tests:
   - { testSuite: postgreSQL, db: postgres }
   - { testSuite: MySQL, db: mysql }
-  - { testSuite: MariaDB 11.8, db: mariadb }
+  - { testSuite: MariaDB 11.8, db: mariadb, mariadb-tag: "11.8" }
+  - { testSuite: MariaDB 12.3, db: mariadb, mariadb-tag: "12.3" }
   - { testSuite: MS SQL 2022, db: mssql }
 
 search-api-tests:
   - { testSuite: Elasticsearch postgreSQL, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: postgresql }
   - { testSuite: Elasticsearch MySQL, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mysql }
-  - { testSuite: Elasticsearch Maria DB 11.8, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mariadb }
+  - { testSuite: Elasticsearch Maria DB 11.8, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mariadb, mariadb-tag: "11.8" }
+  - { testSuite: Elasticsearch Maria DB 12.3, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mariadb, mariadb-tag: "12.3" }
   - { testSuite: Elasticsearch MS SQL, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mssql }
   - { testSuite: Opensearch, profiles: "all-tas-tests,elastic", search-engine-type: opensearch, db-type: postgresql }
   - { testSuite: Elasticsearch Basic Auth postgreSQL, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: postgresql }
   - { testSuite: Elasticsearch Basic Auth MySQL, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: mysql }
-  - { testSuite: Elasticsearch Basic Auth MariaDB 11.8, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: mariadb }
+  - { testSuite: Elasticsearch Basic Auth MariaDB 11.8, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: mariadb, mariadb-tag: "11.8" }
+  - { testSuite: Elasticsearch Basic Auth MariaDB 12.3, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: mariadb, mariadb-tag: "12.3" }
   - { testSuite: Elasticsearch Basic Auth MS SQL, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: elasticsearch, db-type: mssql }
   - { testSuite: Opensearch Basic Auth, profiles: "all-tas-tests,elastic-basic-auth", search-engine-type: opensearch, db-type: postgresql }
 

@@ -64,8 +64,10 @@ make_repo() {
     [ "$(get_output dtas-version)" = "v1.7.5" ]
     [ "$(query tas-tests 'length')" = "14" ]
     [ "$(query tas-tests 'any(.[]; .testSuite == "SCIM")')" = "true" ]
-    [ "$(query cmis-search-tests '[.[].db] | join(",")')" = "postgres,mysql,mariadb,mssql" ]
-    [ "$(query search-api-tests 'length')" = "10" ]
+    [ "$(query cmis-search-tests '[.[].db] | join(",")')" = "postgres,mysql,mariadb,mariadb,mssql" ]
+    [ "$(query cmis-search-tests '[.[] | select(.db == "mariadb") | ."mariadb-tag"] | join(",")')" = "11.8,12.3" ]
+    [ "$(query search-api-tests 'length')" = "12" ]
+    [ "$(query search-api-tests '[.[] | select(."db-type" == "mariadb") | ."mariadb-tag"] | join(",")')" = "11.8,12.3,11.8,12.3" ]
     [ "$(query mtls-tests 'length')" = "4" ]
     [ "$(get_output distribution-zip-java-versions)" = '["21","25"]' ]
     [ "$(get_output pipeline-java-versions)" = '["DEFAULT","25"]' ]
@@ -121,6 +123,24 @@ make_repo() {
     [ "$status" -ne 0 ]
     [[ "$output" == *"postgres, mysql, mariadb, mssql or oracle"* ]]
     [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "an unquoted mariadb-tag is rejected (YAML would turn 11.10 into 11.1)" {
+    export INPUT_CMIS_SEARCH_TESTS='- { testSuite: MariaDB 11.10, db: mariadb, mariadb-tag: 11.10 }'
+
+    run bash "$RESOLVE"
+
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"mariadb-tag"* ]]
+}
+
+@test "a search API mariadb-tag must be a quoted version" {
+    export INPUT_SEARCH_API_TESTS='- { testSuite: Elasticsearch MariaDB, profiles: "all-tas-tests,elastic", search-engine-type: elasticsearch, db-type: mariadb, mariadb-tag: "latest; rm -rf /" }'
+
+    run bash "$RESOLVE"
+
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"mariadb-tag"* ]]
 }
 
 @test "a TAS entry without compose-file is rejected" {
@@ -205,7 +225,7 @@ make_repo() {
     run bash "$RESOLVE"
 
     [ "$status" -eq 0 ]
-    [ "$(query search-api-tests 'length')" = "10" ]
+    [ "$(query search-api-tests 'length')" = "12" ]
 }
 
 @test "release branch: a list its caller does not pass means none, not master's default" {

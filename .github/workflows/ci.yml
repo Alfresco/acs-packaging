@@ -42,11 +42,11 @@ on:
         type: string
         default: ""
       cmis-search-tests:
-        description: "CMIS tests against Elasticsearch: list of {testSuite, db: postgres|mysql|mariadb|mssql|oracle}"
+        description: "CMIS tests against Elasticsearch: list of {testSuite, db: postgres|mysql|mariadb|mssql|oracle, mariadb-tag}"
         type: string
         default: ""
       search-api-tests:
-        description: "Search API TAS tests: list of {testSuite, profiles, search-engine-type, db-type}"
+        description: "Search API TAS tests: list of {testSuite, profiles, search-engine-type, db-type, mariadb-tag}"
         type: string
         default: ""
       mtls-tests:
@@ -445,6 +445,9 @@ jobs:
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+      - name: "Set MariaDB version"
+        if: ${{ matrix.mariadb-tag != '' }}
+        run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ needs.commit_parser.outputs.java-version }}
@@ -579,6 +582,9 @@ jobs:
           permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+      - name: "Set MariaDB version"
+        if: ${{ matrix.mariadb-tag != '' }}
+        run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ needs.commit_parser.outputs.java-version }}
