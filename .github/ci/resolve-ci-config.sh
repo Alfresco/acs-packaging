@@ -39,7 +39,8 @@ resolve() {
 # Scalar settings have no "none", so a release branch must pass them
 for setting in java-version alf-licence-s3-path python-version dtas-version; do
   input_var="INPUT_$(tr 'a-z-' 'A-Z_' <<<"${setting}")"
-  if [[ -z "${!input_var:-}" && "${use_defaults}" != true ]]; then
+  value="${!input_var:-}"
+  if [[ -z "${value//[[:space:]]/}" && "${use_defaults}" != true ]]; then
     fail "${setting} must be passed by a release branch's caller; it has no \"none\""
   fi
 done

@@ -270,6 +270,18 @@ make_repo() {
     done
 }
 
+@test "release branch: a scalar setting of only spaces counts as not passed" {
+    as_release
+    release_scalars
+    export INPUT_JAVA_VERSION=" "
+
+    run bash "$RESOLVE"
+
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"java-version must be passed"* ]]
+    [ ! -s "$GITHUB_OUTPUT" ]
+}
+
 # --- setup-release-branch-ci.sh -----------------------------------------------------------------------
 
 @test "cut script refuses to run on a branch that is not release/*" {

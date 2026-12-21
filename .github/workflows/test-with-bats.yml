@@ -8,10 +8,14 @@ on:
     branches: [ master ]
     paths:
       - '.github/ci/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/test-with-bats.yml'
   pull_request:
     branches: [ master ]
     paths:
       - '.github/ci/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/test-with-bats.yml'
 
 jobs:
   test:
