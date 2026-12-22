@@ -10,3 +10,13 @@ services:
     command: /bin/sh -c "exec /opt/oracle/runOracle.sh"
     ports:
       - 1521:1521
+    healthcheck:
+      test: ["CMD-SHELL", "echo exit | sqlplus -L -s alfresco/alfresco@//localhost:1521/PDB1"]
+      interval: 10s
+      timeout: 10s
+      retries: 90
+
+  alfresco:
+    depends_on:
+      database:
+        condition: service_healthy
