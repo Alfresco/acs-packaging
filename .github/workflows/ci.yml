@@ -123,7 +123,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Alfresco/alfresco-community-repo
-          ref: feature/ACS-13253_add_changelogs
+          ref: feature/test_changelog
           path: fragments/alfresco-community-repo
           sparse-checkout: changelog.d
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           repository: Alfresco/alfresco-enterprise-repo
-          ref: feature/ACS-13253_add_changelogs
+          ref: feature/test_changelog
           path: fragments/alfresco-enterprise-repo
           sparse-checkout: changelog.d
           persist-credentials: false
