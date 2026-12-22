@@ -30,7 +30,7 @@ Flag each of these, naming the job or line and the release branches it would bre
    oldest supported branch, or that it reads the thing it needs from a setting.
 3. **Release-specific values.** Hard-coded Java, Python, licence, image tags, DB versions, DTAS versions or test
    suite names belong in `defaults.yml` and a setting, not in `ci.yml`. Changing them in `ci.yml` changes every branch.
-4. **Settings.** A new setting needs: the input, the resolver (`resolve`, validation, output line), the commit_parser
+4. **Settings.** A new setting needs: the input, the resolver (`resolve`, validation, output line), the ci_config
    output, the `if:` guard on `!= '[]'`, `defaults.yml`, the list in `setup-release-branch-ci.sh`, and bats tests.
    Changing the shape of a list entry breaks callers that pass the old shape.
 5. **Branch scripts.** `scripts/ci/*.sh` and other repository files come from the calling branch, not master.

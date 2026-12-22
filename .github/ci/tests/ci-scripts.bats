@@ -359,7 +359,30 @@ make_repo() {
     [ "$(yq '.on.workflow_call.inputs | keys | join(",")' "$CI_YML")" = "run-maven-cache-job,$(IFS=,; echo "${SETTINGS[*]}")" ]
     for i in "${!SETTINGS[@]}"; do
         s="${SETTINGS[$i]}"
-        [ "$(yq ".jobs.commit_parser.outputs.\"$s\"" "$CI_YML")" = "\${{ steps.ci-config.outputs.$s }}" ]
-        [ "$(yq ".jobs.commit_parser.steps[] | select(.id == \"ci-config\") | .env.${INPUTS[$i]}" "$CI_YML")" = "\${{ inputs.$s }}" ]
+        [ "$(yq ".jobs.ci_config.outputs.\"$s\"" "$CI_YML")" = "\${{ steps.ci-config.outputs.$s }}" ]
+        [ "$(yq ".jobs.ci_config.steps[] | select(.id == \"ci-config\") | .env.${INPUTS[$i]}" "$CI_YML")" = "\${{ inputs.$s }}" ]
     done
+}
+
+@test "every job that reads a CI setting waits for ci_config" {
+    CI_YML="${CI_YML:-$CI_DIR/../workflows/ci.yml}"
+    local job missing=""
+
+    missing="$(grep -E 'needs\.commit_parser\.outputs\.' "$CI_YML" | grep -v 'needs\.commit_parser\.outputs\.title' || true)"
+    [ -z "$missing" ] || { echo "settings still read from commit_parser: $missing"; false; }
+    for job in $(yq '.jobs | keys | .[]' "$CI_YML"); do
+        if yq ".jobs.\"$job\"" "$CI_YML" | grep -q 'needs\.ci_config\.'; then
+            yq -e ".jobs.\"$job\".needs | (. == \"ci_config\" or (tag == \"!!seq\" and any_c(. == \"ci_config\")))" "$CI_YML" >/dev/null \
+                || missing+=" $job"
+        fi
+    done
+    [ -z "$missing" ] || { echo "jobs missing ci_config in needs:$missing"; false; }
+}
+
+@test "the pre-commit job is skipped, not started, on a branch without a pre-commit config" {
+    CI_YML="${CI_YML:-$CI_DIR/../workflows/ci.yml}"
+
+    [ "$(yq '.jobs.ci_config.outputs.precommit' "$CI_YML")" = "\${{ steps.precommit.outputs.present }}" ]
+    [[ "$(yq '.jobs.precommit.if' "$CI_YML")" == *"needs.ci_config.outputs.precommit == 'true'"* ]]
+    [ "$(yq '[.jobs.precommit.steps[] | select(has("if"))] | length' "$CI_YML")" = "0" ]
 }

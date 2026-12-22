@@ -96,6 +96,20 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       title: ${{ steps.get-commit.outputs.COMMIT_MESSAGE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: Alfresco/alfresco-build-tools/.github/actions/get-commit-message@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
+        id: get-commit
+        with:
+          header-only: "true"
+
+  ci_config:
+    name: "Resolve CI configuration"
+    runs-on: ubuntu-latest
+    outputs:
+      precommit: ${{ steps.precommit.outputs.present }}
       java-version: ${{ steps.ci-config.outputs.java-version }}
       alf-licence-s3-path: ${{ steps.ci-config.outputs.alf-licence-s3-path }}
       python-version: ${{ steps.ci-config.outputs.python-version }}
@@ -109,11 +123,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
-      - uses: Alfresco/alfresco-build-tools/.github/actions/get-commit-message@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
-        id: get-commit
-        with:
-          header-only: "true"
+          sparse-checkout: .pre-commit-config.yaml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # 23.x release branches have no pre-commit configuration
+      - name: "Check for a pre-commit configuration"
+        id: precommit
+        run: |
+          if [[ -f .pre-commit-config.yaml ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No .pre-commit-config.yaml on this branch, skipping pre-commit"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       # Release branches run master's copy of the resolve script: check out this workflow's own source (the commit of
       # the ci.yml being run), not the calling branch's code.
       - name: "Check out the CI scripts"
@@ -148,35 +170,22 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    needs: [commit_parser]
+    needs: [commit_parser, ci_config]
     timeout-minutes: 15
     if: >
+      needs.ci_config.outputs.precommit == 'true' &&
       !contains(needs.commit_parser.outputs.title, '[skip tests]')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # 23.x release branches have no pre-commit configuration
-      - name: "Check for a pre-commit configuration"
-        id: config
-        run: |
-          if [[ -f .pre-commit-config.yaml ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::No .pre-commit-config.yaml on this branch, skipping pre-commit"
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
-        if: steps.config.outputs.present == 'true'
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
-        if: steps.config.outputs.present == 'true'
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
-        if: steps.config.outputs.present == 'true'
         with:
           oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/pre-commit@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
-        if: steps.config.outputs.present == 'true'
 
   test_run_check:
     name: "Test run check"
@@ -205,7 +214,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    needs: [commit_parser]
+    needs: [commit_parser, ci_config]
     if: >
       (github.event_name == 'push' && (github.ref_name == 'master' || startsWith(github.ref_name, 'release/'))) ||
       (github.event_name == 'workflow_dispatch' && inputs.run-maven-cache-job)
@@ -229,7 +238,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         id: setup-java-build
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         if: steps.setup-java-build.outputs.cache-hit != 'true'
         with:
@@ -258,6 +267,7 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
     if: needs.test_run_check.outputs.tests == 'true' && github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     env:
@@ -279,7 +289,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -298,9 +308,10 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.tas-tests != '[]' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.tas-tests != '[]' }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -309,7 +320,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.commit_parser.outputs.tas-tests) }}
+        include: ${{ fromJSON(needs.ci_config.outputs.tas-tests) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -324,7 +335,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -356,6 +367,7 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
     if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' }}
@@ -397,7 +409,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -435,9 +447,10 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.cmis-search-tests != '[]' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.cmis-search-tests != '[]' }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -446,7 +459,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.commit_parser.outputs.cmis-search-tests) }}
+        include: ${{ fromJSON(needs.ci_config.outputs.cmis-search-tests) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -464,7 +477,7 @@ jobs:
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -525,6 +538,7 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
     if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' }}
@@ -547,7 +561,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -579,9 +593,10 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.search-api-tests != '[]' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.search-api-tests != '[]' }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -590,7 +605,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.commit_parser.outputs.search-api-tests) }}
+        include: ${{ fromJSON(needs.ci_config.outputs.search-api-tests) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -608,7 +623,7 @@ jobs:
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -641,6 +656,7 @@ jobs:
       QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
     if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' }}
@@ -666,7 +682,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -686,7 +702,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: "Copy Licence"
         env:
-          ALF_LICENCE_S3_PATH: ${{ needs.commit_parser.outputs.alf-licence-s3-path }}
+          ALF_LICENCE_S3_PATH: ${{ needs.ci_config.outputs.alf-licence-s3-path }}
         run: aws s3 cp "${ALF_LICENCE_S3_PATH}" "${ALF_LICENCE_LOCAL_PATH}"
       - name: "Run tests"
         id: tests
@@ -701,6 +717,7 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
     if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' }}
@@ -724,7 +741,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -767,9 +784,10 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.mtls-tests != '[]' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.mtls-tests != '[]' }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -778,7 +796,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.commit_parser.outputs.mtls-tests) }}
+        include: ${{ fromJSON(needs.ci_config.outputs.mtls-tests) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -793,7 +811,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -845,9 +863,10 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.distribution-zip-java-versions != '[]' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.distribution-zip-java-versions != '[]' }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -856,7 +875,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java-version: ${{ fromJSON(needs.commit_parser.outputs.distribution-zip-java-versions) }}
+        java-version: ${{ fromJSON(needs.ci_config.outputs.distribution-zip-java-versions) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -871,7 +890,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -910,13 +929,14 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
-    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.commit_parser.outputs.pipeline-java-versions != '[]' && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' && needs.ci_config.outputs.pipeline-java-versions != '[]' && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
-        java-version: ${{ fromJSON(needs.commit_parser.outputs.pipeline-java-versions) }}
+        java-version: ${{ fromJSON(needs.ci_config.outputs.pipeline-java-versions) }}
     steps:
       - name: "Generate GitHub App token"
         id: app-token
@@ -931,14 +951,14 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ needs.commit_parser.outputs.python-version }}
+          python-version: ${{ needs.ci_config.outputs.python-version }}
       - name: "Build"
         timeout-minutes: ${{ fromJSON(env.GITHUB_ACTIONS_DEPLOY_TIMEOUT) }}
         env:
@@ -954,7 +974,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Alfresco/alfresco-deployment-test-automation-scripts
-          ref: ${{ needs.commit_parser.outputs.dtas-version }}
+          ref: ${{ needs.ci_config.outputs.dtas-version }}
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: false
           fetch-depth: 1
@@ -990,6 +1010,7 @@ jobs:
       contents: read
     needs:
       - commit_parser
+      - ci_config
       - test_run_check
       - maven_cache
     if: ${{ !cancelled() && needs.test_run_check.outputs.tests == 'true' }}
@@ -1012,7 +1033,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
@@ -1044,7 +1065,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    needs: [commit_parser, maven_cache]
+    needs: [commit_parser, ci_config, maven_cache]
     if: ${{ !cancelled() && contains(needs.commit_parser.outputs.title, '[pipeline_docker]') }}
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -1070,7 +1091,7 @@ jobs:
       - uses: Alfresco/alfresco-build-tools/.github/actions/get-build-info@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
-          java-version: ${{ needs.commit_parser.outputs.java-version }}
+          java-version: ${{ needs.ci_config.outputs.java-version }}
           cache-mode: restore
       - uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
