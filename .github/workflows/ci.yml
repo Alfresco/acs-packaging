@@ -420,9 +420,14 @@ jobs:
           - testSuite: postgreSQL
             db-properties: -Ddb.driver=org.postgresql.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:postgresql://database:5432/alfresco
             compose-file: docker-compose-postgres.yml
-          - testSuite: MySQL
+          - testSuite: MySQL 8.4
             db-properties: -Ddb.driver=com.mysql.cj.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mysql://database:3306/alfresco
             compose-file: docker-compose-mysql.yml
+            mysql-tag: "8.4"
+          - testSuite: MySQL 9.7
+            db-properties: -Ddb.driver=com.mysql.cj.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mysql://database:3306/alfresco
+            compose-file: docker-compose-mysql.yml
+            mysql-tag: "9.7"
           - testSuite: MariaDB 11.8
             db-properties: -Ddb.driver=org.mariadb.jdbc.Driver -Ddb.username=alfresco -Ddb.password=alfresco -Ddb.url=jdbc:mariadb://database:3306/alfresco
             compose-file: docker-compose-mariadb.yml
@@ -459,6 +464,9 @@ jobs:
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MySQL version"
+        if: ${{ matrix.mysql-tag != '' }}
+        run: sed -i "s/^MYSQL_TAG=.*/MYSQL_TAG=${{ matrix.mysql-tag }}/" tests/environment/.env
       - name: "Set MS SQL version"
         if: ${{ matrix.mssql-tag != '' }}
         run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
@@ -572,10 +580,16 @@ jobs:
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: postgresql
-          - testSuite: Elasticsearch MySQL
+          - testSuite: Elasticsearch MySQL 8.4
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: mysql
+            mysql-tag: "8.4"
+          - testSuite: Elasticsearch MySQL 9.7
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: mysql
+            mysql-tag: "9.7"
           - testSuite: Elasticsearch Maria DB 11.8
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
@@ -648,6 +662,9 @@ jobs:
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MySQL version"
+        if: ${{ matrix.mysql-tag != '' }}
+        run: sed -i "s/^MYSQL_TAG=.*/MYSQL_TAG=${{ matrix.mysql-tag }}/" tests/environment/.env
       - name: "Set MS SQL version"
         if: ${{ matrix.mssql-tag != '' }}
         run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
