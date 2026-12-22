@@ -116,27 +116,34 @@ jobs:
           client-id: ${{ vars.GH_APP_ENGINEERING_CONTRIB_CLIENT_ID }}
           private-key: ${{ secrets.GH_APP_ENGINEERING_CONTRIB_PRIVATE_KEY }}
           owner: Alfresco
-          repositories: acs-packaging
+          repositories: acs-packaging,alfresco-enterprise-repo
           permission-contents: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: "Check out alfresco-community-repo fragments"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: "Install dependencies"
-        run: pip install -r scripts/ci/changelog/requirements.txt
-      - name: "Run changelog unit tests"
-        run: python -m unittest discover -s scripts/ci/changelog -p 'test_*.py'
-      - name: "Fetch alfresco-community-repo fragments"
-        run: bash scripts/ci/changelog/fetch_fragments.sh alfresco-community-repo "${COMMUNITY_REF}" "${RUNNER_TEMP}/alfresco-community-repo"
-        env:
-          AUTH: x-access-token:${{ steps.app-token.outputs.token }}@
+          repository: Alfresco/alfresco-community-repo
+          ref: feature/ACS-13253_add_changelogs
+          path: fragments/alfresco-community-repo
+          sparse-checkout: changelog.d
+          persist-credentials: false
+      - name: "Check out alfresco-enterprise-repo fragments"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          repository: Alfresco/alfresco-enterprise-repo
+          ref: feature/ACS-13253_add_changelogs
+          path: fragments/alfresco-enterprise-repo
+          sparse-checkout: changelog.d
+          persist-credentials: false
+      # Repin to the released SHA once the action is in an alfresco-build-tools release.
       - name: "Assemble the changelog"
-        run: |
-          python scripts/ci/changelog/assemble_changelog.py \
-            --version "${CHANGELOG_VERSION}" \
-            --date "$(date -u +%F)" \
-            --changelog-dir "${CHANGELOG_DIR}" \
-            --source "alfresco-community-repo=${RUNNER_TEMP}/alfresco-community-repo/changelog.d"
+        uses: Alfresco/alfresco-build-tools/.github/actions/assemble-changelog@feature/ACS-13813_add_assemble-changelog_action
+        with:
+          version: ${{ env.CHANGELOG_VERSION }}
+          changelog-directory: ${{ env.CHANGELOG_DIR }}
+          project-name: Alfresco Content Services
+          sources: alfresco-community-repo=fragments/alfresco-community-repo/changelog.d,alfresco-enterprise-repo=fragments/alfresco-enterprise-repo/changelog.d
       - name: "Commit the changelog to the branch"
         uses: iarekylew00t/verified-bot-commit@1ee4374942e5c5f814e9b3121d766cbe45cea360 # v2.3.6
         with:
