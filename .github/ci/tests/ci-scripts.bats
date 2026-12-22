@@ -64,9 +64,10 @@ make_repo() {
     [ "$(get_output dtas-version)" = "v1.7.5" ]
     [ "$(query tas-tests 'length')" = "14" ]
     [ "$(query tas-tests 'any(.[]; .testSuite == "SCIM")')" = "true" ]
-    [ "$(query cmis-search-tests '[.[].db] | join(",")')" = "postgres,mysql,mariadb,mariadb,mssql" ]
+    [ "$(query cmis-search-tests '[.[].db] | join(",")')" = "postgres,mysql,mariadb,mariadb,mssql,oracle,oracle-26ai" ]
     [ "$(query cmis-search-tests '[.[] | select(.db == "mariadb") | ."mariadb-tag"] | join(",")')" = "11.8,12.3" ]
-    [ "$(query search-api-tests 'length')" = "12" ]
+    [ "$(query search-api-tests 'length')" = "14" ]
+    [ "$(query search-api-tests '[.[]."db-type" | select(startswith("oracle"))] | join(",")')" = "oracle,oracle-26ai" ]
     [ "$(query search-api-tests '[.[] | select(."db-type" == "mariadb") | ."mariadb-tag"] | join(",")')" = "11.8,12.3,11.8,12.3" ]
     [ "$(query mtls-tests 'length')" = "4" ]
     [ "$(get_output distribution-zip-java-versions)" = '["21","25"]' ]
@@ -121,8 +122,18 @@ make_repo() {
     run bash "$RESOLVE"
 
     [ "$status" -ne 0 ]
-    [[ "$output" == *"postgres, mysql, mariadb, mssql or oracle"* ]]
+    [[ "$output" == *"postgres, mysql, mariadb, mssql, oracle or oracle-26ai"* ]]
     [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "every CMIS search DB the resolver accepts has a compose file and properties in ci.yml" {
+    local workflow="$CI_DIR/../workflows/ci.yml" db
+    for db in postgres mysql mariadb mssql oracle oracle-26ai; do
+        export INPUT_CMIS_SEARCH_TESTS="- { testSuite: x, db: ${db} }"
+        run bash "$RESOLVE"
+        [ "$status" -eq 0 ]
+        grep -Eq "^ +${db}\) compose=docker-compose-[a-z0-9-]+\.yml; props=\"\\$\{[A-Z0-9_]+_PROPERTIES\}\" ;;" "$workflow"
+    done
 }
 
 @test "an unquoted mariadb-tag is rejected (YAML would turn 11.10 into 11.1)" {
@@ -236,7 +247,7 @@ make_repo() {
     run bash "$RESOLVE"
 
     [ "$status" -eq 0 ]
-    [ "$(query search-api-tests 'length')" = "12" ]
+    [ "$(query search-api-tests 'length')" = "14" ]
 }
 
 @test "release branch: a list its caller does not pass means none, not master's default" {
