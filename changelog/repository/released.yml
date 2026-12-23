@@ -1,0 +1,7 @@
+# Fragments published by each GA release. Later releases skip them, even before they are removed from the directories that hold them.
+27.1.0:
+  alfresco-community-repo:
+  - changelog.d/ACS-13253-changelog-check.md
+  - changelog.d/ACS-2-changelog-test.md
+  alfresco-enterprise-repo:
+  - changelog.d/ACS-3-changelog-test.md
