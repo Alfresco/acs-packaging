@@ -49,7 +49,7 @@ services:
             - shared-file-store-volume:/tmp/Alfresco/sfs
 
     postgres:
-        image: postgres:17.9
+        image: postgres:19.0
         mem_limit: 512m
         environment:
             - POSTGRES_PASSWORD=alfresco
