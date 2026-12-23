@@ -143,7 +143,9 @@ jobs:
           version: ${{ env.CHANGELOG_VERSION }}
           changelog-directory: ${{ env.CHANGELOG_DIR }}
           project-name: Alfresco Content Services
-          sources: alfresco-community-repo=fragments/alfresco-community-repo/changelog.d,alfresco-enterprise-repo=fragments/alfresco-enterprise-repo/changelog.d
+          sources: |
+            alfresco-community-repo=fragments/alfresco-community-repo/changelog.d
+            alfresco-enterprise-repo=fragments/alfresco-enterprise-repo/changelog.d
       - name: "Commit the changelog to the branch"
         uses: iarekylew00t/verified-bot-commit@1ee4374942e5c5f814e9b3121d766cbe45cea360 # v2.3.6
         with:
