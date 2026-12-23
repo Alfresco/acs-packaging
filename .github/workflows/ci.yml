@@ -105,7 +105,7 @@ jobs:
     needs: [commit_parser]
     if: contains(needs.commit_parser.outputs.title, '[test changelog]')
     env:
-      CHANGELOG_VERSION: 27.1.0-A.4
+      CHANGELOG_VERSION: 27.1.0
       CHANGELOG_DIR: changelog/repository
       COMMUNITY_REF: feature/ACS-13253_add_changelogs
     steps:
