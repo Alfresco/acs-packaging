@@ -1,0 +1,35 @@
+name: ACS Packaging CI
+
+# This branch runs master's CI workflow (ACS-13099) with the settings below, so CI fixes on master reach it without a
+# backport. The settings were copied from master's .github/ci/defaults.yml when the branch was cut
+# (.github/ci/setup-release-branch-ci.sh). Change them here when this branch's code changes (suites, versions, licence);
+# master's later default changes never reach this branch.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches:
+      - feature/**
+      - fix/**
+      - master
+      - release/**
+  push:
+    branches:
+      - feature/**
+      - fix/**
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      run-maven-cache-job:
+        description: "Also run the Save Maven cache job, to test it on any branch"
+        type: boolean
+        default: false
+
+jobs:
+  ci:
+    # Cloudsmith and AWS authentication need id-token: write
+    permissions:
+      contents: read
+      id-token: write
