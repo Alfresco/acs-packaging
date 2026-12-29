@@ -432,8 +432,12 @@ jobs:
             compose-file: docker-compose-mariadb.yml
             mariadb-tag: "12.3"
           - testSuite: MS SQL 2022
-            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433 -Ddb.txn.isolation=4096 -Ddb.pool.max=275
+            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433\;trustServerCertificate=true -Ddb.txn.isolation=4096 -Ddb.pool.max=275
             compose-file: docker-compose-mssql.yml
+          - testSuite: MS SQL 2025
+            db-properties: -Ddb.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver -Ddb.username=sa -Ddb.password=Alfresco1 -Ddb.url=jdbc:sqlserver://database:1433\;trustServerCertificate=true -Ddb.txn.isolation=4096 -Ddb.pool.max=275
+            compose-file: docker-compose-mssql.yml
+            mssql-tag: "2025-CU9-ubuntu-22.04"
           - testSuite: Oracle 19.3.0-ee
             db-properties: -Ddb.driver=oracle.jdbc.OracleDriver -Ddb.name=alfresco -Ddb.url=jdbc:oracle:thin:@database:1521/PDB1 -Ddb.username=alfresco -Ddb.password=alfresco
             compose-file: docker-compose-oracle.yml
@@ -455,6 +459,9 @@ jobs:
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MS SQL version"
+        if: ${{ matrix.mssql-tag != '' }}
+        run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
@@ -579,10 +586,15 @@ jobs:
             search-engine-type: elasticsearch
             db-type: mariadb
             mariadb-tag: "12.3"
-          - testSuite: Elasticsearch MS SQL
+          - testSuite: Elasticsearch MS SQL 2022
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
             db-type: mssql
+          - testSuite: Elasticsearch MS SQL 2025
+            profiles: all-tas-tests,elastic
+            search-engine-type: elasticsearch
+            db-type: mssql
+            mssql-tag: "2025-CU9-ubuntu-22.04"
           - testSuite: Elasticsearch Oracle 19.3.0-ee
             profiles: all-tas-tests,elastic
             search-engine-type: elasticsearch
@@ -636,6 +648,9 @@ jobs:
       - name: "Set MariaDB version"
         if: ${{ matrix.mariadb-tag != '' }}
         run: sed -i "s/^MARIADB_TAG=.*/MARIADB_TAG=${{ matrix.mariadb-tag }}/" tests/environment/.env
+      - name: "Set MS SQL version"
+        if: ${{ matrix.mssql-tag != '' }}
+        run: sed -i "s/^MSSQL_TAG=.*/MSSQL_TAG=${{ matrix.mssql-tag }}/" tests/environment/.env
       - uses: Alfresco/alfresco-build-tools/.github/actions/setup-java-build@44e7455032c2f1c0cc471bb0f132b3fdd074bbbd # v19.23.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
