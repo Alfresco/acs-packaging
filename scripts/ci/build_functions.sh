@@ -76,7 +76,11 @@ function remoteBranchExists() {
   local REMOTE_REPO="${1}"
   local BRANCH="${2}"
 
-  git ls-remote --exit-code --heads "https://${AUTH}${REMOTE_REPO}" "${BRANCH_NAME}" &>/dev/null
+  # Ignore this repository's http.extraheader: actions/checkout stores GITHUB_TOKEN there, and it overrides the
+  # credentials in the URL. That token only covers this repository, so the lookup would fail on a private upstream
+  # and the caller would fall back to master. cloneRepo avoids this by running from the parent directory.
+  git -c http.https://github.com/.extraheader= \
+    ls-remote --exit-code --heads "https://${AUTH}${REMOTE_REPO}" "${BRANCH_NAME}" &>/dev/null
 }
 
 function identifyUpstreamSourceBranch() {
